@@ -150,6 +150,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             page = PAGE.replace("__VEHICLES__", json.dumps(VEHICLES)).replace("__PLACES__", json.dumps(PLACES))
             self.send_body(page)
+        elif path == "/api/count":
+            self.send_body(json.dumps({"count": len(load_bookings())}), "application/json")
         elif path == "/api/booked":
             self.send_body(json.dumps(booked_dates()), "application/json")
         elif path == "/manifest.json":
@@ -167,7 +169,14 @@ class Handler(BaseHTTPRequestHandler):
                 for b in load_bookings())
             self.send_body(f"<h1>Simba Travels - Bookings</h1><table border=1 cellpadding=6>"
                            f"<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Vehicle</th><th>Trip</th><th>When</th><th>Pax</th><th>Fare</th><th>Payment</th><th>Status / Cancel reason</th></tr>{rows}</table>"
-                           f"<p>Total bookings: {len(load_bookings())}</p>")
+                           f"<p>Total bookings: {len(load_bookings())}</p>"
+                           "<div id=alertbox style=\"display:none;background:#ffe082;padding:14px;font-size:22px;font-weight:bold\">🦁 Pudhu booking vandhuruchu!</div>"
+                           "<p>Indha page-a open-la vechirundha pudhu booking udane theriyum, sound-um varum. Mudhal thadava page-la oru click pannunga (sound-kaaga).</p>"
+                           "<script>let lastCount=" + str(len(load_bookings())) + ";let audioCtx=null;"
+                           "document.addEventListener('click',function(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}});"
+                           "function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.value=0.25;o.start();setTimeout(function(){o.stop()},700)}catch(e){}}"
+                           "setInterval(async function(){try{let r=await fetch('/api/count');let j=await r.json();if(j.count>lastCount){lastCount=j.count;document.getElementById('alertbox').style.display='block';document.title='🦁 Pudhu booking!';beep();setTimeout(function(){location.reload()},2500)}}catch(e){}},5000);"
+                           "</script>")
         else:
             self.send_body("Not found", code=404)
 
