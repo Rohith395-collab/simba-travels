@@ -151,7 +151,7 @@ class Handler(BaseHTTPRequestHandler):
             page = PAGE.replace("__VEHICLES__", json.dumps(VEHICLES)).replace("__PLACES__", json.dumps(PLACES))
             self.send_body(page)
         elif path == "/api/count":
-            self.send_body(json.dumps({"count": len(load_bookings())}), "application/json")
+            bs=load_bookings(); sig="|".join(str(b.get("id"))+":"+str(b.get("status","")) for b in bs); self.send_body(json.dumps({"count": len(bs), "sig": sig}), "application/json")
         elif path == "/api/booked":
             self.send_body(json.dumps(booked_dates()), "application/json")
         elif path == "/manifest.json":
@@ -171,11 +171,14 @@ class Handler(BaseHTTPRequestHandler):
                            f"<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Vehicle</th><th>Trip</th><th>When</th><th>Pax</th><th>Fare</th><th>Payment</th><th>Status / Cancel reason</th></tr>{rows}</table>"
                            f"<p>Total bookings: {len(load_bookings())}</p>"
                            "<div id=alertbox style=\"display:none;background:#ffe082;padding:14px;font-size:22px;font-weight:bold\">🦁 Pudhu booking vandhuruchu!</div>"
-                           "<p>Indha page-a open-la vechirundha pudhu booking udane theriyum, sound-um varum. Mudhal thadava page-la oru click pannunga (sound-kaaga).</p>"
+                           "<p>Indha page-a open-la vechirundha pudhu booking udane theriyum, lion sound-um varum.</p><button onclick=\"enableSound()\" style=\"font-size:20px;padding:12px 22px;background:#1a237e;color:#fff;border:0;border-radius:10px\">🔊 Sound ON pannu</button><p id=soundmsg></p>"
                            "<script>let lastCount=" + str(len(load_bookings())) + ";let audioCtx=null;"
                            "document.addEventListener('click',function(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}});"
-                           "function beep(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.value=0.25;o.start();setTimeout(function(){o.stop()},700)}catch(e){}}"
-                           "setInterval(async function(){try{let r=await fetch('/api/count');let j=await r.json();if(j.count>lastCount){lastCount=j.count;document.getElementById('alertbox').style.display='block';document.title='🦁 Pudhu booking!';beep();setTimeout(function(){location.reload()},2500)}}catch(e){}},5000);"
+                           "let roarSrc='" + __import__('re').search(r"new Audio\('([^']+)'\)", PAGE).group(1) + "';let roarAudio=new Audio(roarSrc);roarAudio.volume=1;"
+                           "function enableSound(){roarAudio.currentTime=0;roarAudio.play().then(function(){document.getElementById('soundmsg').textContent='✅ Sound ON aayiduchu'}).catch(function(){document.getElementById('soundmsg').textContent='Sound varala, laptop volume check pannunga'})}"
+                           "function beep(){let n=0;function once(){roarAudio.currentTime=0;roarAudio.play().catch(function(){});n++;if(n<3)setTimeout(once,2200)}once()}"
+                           "setInterval(async function(){try{let r=await fetch('/api/count');let j=await r.json();if(j.sig!==lastSig){let isNew=j.count>lastCount;lastCount=j.count;lastSig=j.sig;let ab=document.getElementById('alertbox');ab.textContent=isNew?'🦁 Pudhu booking vandhuruchu!':'❌ Booking cancel aayiduchu!';ab.style.display='block';document.title=isNew?'🦁 Pudhu booking!':'❌ Booking cancelled';beep();try{sessionStorage.setItem('newBooking',isNew?'1':'2')}catch(e){}setTimeout(function(){location.reload()},7000)}}catch(e){}},5000);"
+                           "try{if(sessionStorage.getItem('newBooking')){let ab2=document.getElementById('alertbox');ab2.textContent=sessionStorage.getItem('newBooking')==='2'?'❌ Booking cancel aayiduchu!':'🦁 Pudhu booking vandhuruchu!';ab2.style.display='block';sessionStorage.removeItem('newBooking');beep()}}catch(e){}"
                            "</script>")
         else:
             self.send_body("Not found", code=404)
