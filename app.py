@@ -78,11 +78,11 @@ function pick(id){sel=VEHICLES.find(v=>v.id==id);draw()}
 document.getElementById('to').selectedIndex=2;
 function km(){const a=PLACES.indexOf(document.getElementById('from').value),b=PLACES.indexOf(document.getElementById('to').value);return Math.max(10,Math.abs(a-b)*35)}
 function fare(){const one=sel.base+km()*sel.per_km;const n=(typeof daysCount==='function')?daysCount():1;document.getElementById('fare').textContent=`Fare: ₹${one*n} (${km()} km approx x ${n} day(s))`}
-async function bookNow(){
+async function bookNow(){const _btn=event&&event.target;if(_btn){_btn.disabled=true;_btn.textContent='Booking aagudhu...'}
  const d={vehicle:sel.name,from:fromEl(),to:document.getElementById('to').value,date:document.getElementById('date').value,end_date:document.getElementById('enddate').value||document.getElementById('date').value,days:daysCount(),time:document.getElementById('time').value,pax:document.getElementById('pax').value,name:document.getElementById('name').value,mobile:document.getElementById('mobile').value,fare:(sel.base+km()*sel.per_km)*daysCount(),payment:document.getElementById('pay').value};
  if(!d.name||!d.mobile||!d.date){alert('Name, mobile, date podunga');return}
  const r=await fetch('/api/book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
- const j=await r.json();if(!r.ok){alert(j.error||'Indha date already booked');return}window.lastBooking={id:j.booking_id,mobile:d.mobile};
+ const j=await r.json();if(!r.ok){if(_btn){_btn.disabled=false;_btn.textContent='Book Now / புக் செய்யவும்'}alert(j.error||'Indha date already booked');return}window.lastBooking={id:j.booking_id,mobile:d.mobile};
  document.getElementById('book').classList.add('hide');document.getElementById('done').classList.remove('hide');try{roar.currentTime=0;roar.play()}catch(e){}
  document.getElementById('info').textContent=`Booking ID: ${j.booking_id} • ${d.vehicle} • ${d.from} → ${d.to} • ${d.date} to ${d.end_date} (${d.days} day(s)) • ₹${d.fare}`;
 }
@@ -171,14 +171,14 @@ class Handler(BaseHTTPRequestHandler):
                            f"<tr><th>ID</th><th>Name</th><th>Mobile</th><th>Vehicle</th><th>Trip</th><th>When</th><th>Pax</th><th>Fare</th><th>Payment</th><th>Status / Cancel reason</th></tr>{rows}</table>"
                            f"<p>Total bookings: {len(load_bookings())}</p>"
                            "<div id=alertbox style=\"display:none;background:#ffe082;padding:14px;font-size:22px;font-weight:bold\">🦁 Pudhu booking vandhuruchu!</div>"
-                           "<p>Indha page-a open-la vechirundha pudhu booking udane theriyum, lion sound-um varum.</p><button onclick=\"enableSound()\" style=\"font-size:20px;padding:12px 22px;background:#1a237e;color:#fff;border:0;border-radius:10px\">🔊 Sound ON pannu</button><p id=soundmsg></p>"
+                           "<p>Indha page-a open-la vechirundha pudhu booking udane theriyum, lion sound-um varum.</p>"
                            "<script>let lastCount=" + str(len(load_bookings())) + ";let audioCtx=null;"
                            "document.addEventListener('click',function(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch(e){}});"
                            "let roarSrc='" + __import__('re').search(r"new Audio\('([^']+)'\)", PAGE).group(1) + "';let roarAudio=new Audio(roarSrc);roarAudio.volume=1;"
-                           "function enableSound(){roarAudio.currentTime=0;roarAudio.play().then(function(){document.getElementById('soundmsg').textContent='✅ Sound ON aayiduchu'}).catch(function(){document.getElementById('soundmsg').textContent='Sound varala, laptop volume check pannunga'})}"
+                           "let soundOn=false;function unlockSound(){if(soundOn)return;try{roarAudio.play().then(function(){roarAudio.pause();roarAudio.currentTime=0;soundOn=true;document.removeEventListener('click',unlockSound);document.removeEventListener('keydown',unlockSound)}).catch(function(){})}catch(e){}}document.addEventListener('click',unlockSound);document.addEventListener('keydown',unlockSound);unlockSound();"
                            "function beep(){let n=0;function once(){roarAudio.currentTime=0;roarAudio.play().catch(function(){});n++;if(n<3)setTimeout(once,2200)}once()}"
-                           "setInterval(async function(){try{let r=await fetch('/api/count');let j=await r.json();if(j.sig!==lastSig){let isNew=j.count>lastCount;lastCount=j.count;lastSig=j.sig;let ab=document.getElementById('alertbox');ab.textContent=isNew?'🦁 Pudhu booking vandhuruchu!':'❌ Booking cancel aayiduchu!';ab.style.display='block';document.title=isNew?'🦁 Pudhu booking!':'❌ Booking cancelled';beep();try{sessionStorage.setItem('newBooking',isNew?'1':'2')}catch(e){}setTimeout(function(){location.reload()},7000)}}catch(e){}},5000);"
-                           "try{if(sessionStorage.getItem('newBooking')){let ab2=document.getElementById('alertbox');ab2.textContent=sessionStorage.getItem('newBooking')==='2'?'❌ Booking cancel aayiduchu!':'🦁 Pudhu booking vandhuruchu!';ab2.style.display='block';sessionStorage.removeItem('newBooking');beep()}}catch(e){}"
+                           "async function refreshTable(){try{let r=await fetch('/store');let t=await r.text();let d=new DOMParser().parseFromString(t,'text/html');let nt=d.querySelector('table'),ot=document.querySelector('table');if(nt&&ot)ot.replaceWith(nt)}catch(e){}}"
+                           "setInterval(async function(){try{let r=await fetch('/api/count');let j=await r.json();if(j.sig!==lastSig){let isNew=j.count>lastCount;lastCount=j.count;lastSig=j.sig;let ab=document.getElementById('alertbox');ab.textContent=isNew?'🦁 Pudhu booking vandhuruchu!':'❌ Booking cancel aayiduchu!';ab.style.display='block';document.title=isNew?'🦁 Pudhu booking!':'❌ Booking cancelled';if(isNew)beep();refreshTable()}}catch(e){}},3000);"
                            "</script>")
         else:
             self.send_body("Not found", code=404)
