@@ -64,10 +64,8 @@ to{background-size:135% auto;filter:brightness(1.25)}}
 <label>Payment</label><select id="pay"><option>Cash</option><option>UPI (GPay / PhonePe)</option><option>Card</option></select>
 <button onclick="bookNow()">Book Now / புக் செய்யவும்</button>
 </div>
-<div id="cancelbox" style="margin-top:26px;border-top:2px solid #ddd;padding-top:14px"><h3>Cancel Booking / புக்கிங் ரத்து</h3><label>Mobile / மொபைல்</label><input id="cancel_mobile" placeholder="Mobile number"><label>Reason / காரணம்</label><select id="cancel_reason"><option>By mistake / தவறுதலாக</option><option>Date change / தேதி மாற்றம்</option><option>Others / மற்ற காரணம்</option></select><input id="cancel_other" placeholder="Others reason (optional)"><button onclick="cancelBooking()" style="background:#b71c1c;margin-top:8px">Cancel Booking</button><p id="cancel_msg" style="font-weight:bold"></p></div>
 <div id="done" class="hide"><h2>🦁 Booking Confirmed!</h2><p id="info"></p>
 <p>1. Booking Simba Travels-ku vandhuruchu<br>2. Driver call pannuvanga<br>3. Vehicle time-ku varum<br>4. Happy journey!</p>
-<div style="margin-top:18px;border-top:2px solid #ddd;padding-top:12px"><h3>Cancel pannanuma?</h3><label>Reason / காரணம்</label><select id="done_reason"><option>By mistake / தவறுதலாக</option><option>Date change / தேதி மாற்றம்</option><option>Others / மற்ற காரணம்</option></select><input id="done_other" placeholder="Others reason (optional)"><button onclick="cancelMyBooking()" style="background:#b71c1c;margin-top:8px">Cancel Booking</button><p id="done_cancel_msg" style="font-weight:bold"></p></div>
 <button onclick="location.reload()">New Booking</button></div>
 </main>
 <script>
